@@ -38,6 +38,16 @@ export class UserRepo {
         name: true,
         image: true,
         conversations_members: {
+          where: {
+            left_at: null,
+            conversation: {
+              type: "DIRECT",
+              conversation_members: {
+                some: { user_id: currentUserId, left_at: null },
+              },
+            },
+          },
+          take: 1,
           select: {
             conversation_id: true,
           },

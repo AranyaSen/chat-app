@@ -6,16 +6,40 @@ import {
   getConversationMembers,
   findDirectConversation,
   getConversationHistory,
+  createGroup,
+  addGroupMembers,
+  removeGroupMember,
 } from "./conversation.controller.js";
 import {
+  addGroupMembersRequestSchema,
+  createGroupRequestSchema,
   getConversationHistoryRequestSchema,
   getConversationRequestSchema,
+  removeGroupMemberRequestSchema,
   resolveDirectConversationRequestSchema,
 } from "./conversation.validations.js";
 
 const router = Router();
 
 router.get("/", authenticate, chatsList);
+router.post(
+  "/groups",
+  authenticate,
+  validate(createGroupRequestSchema),
+  createGroup,
+);
+router.post(
+  "/:conversationId/members",
+  authenticate,
+  validate(addGroupMembersRequestSchema),
+  addGroupMembers,
+);
+router.delete(
+  "/:conversationId/members/:memberId",
+  authenticate,
+  validate(removeGroupMemberRequestSchema),
+  removeGroupMember,
+);
 router.get(
   "/direct/:userId",
   authenticate,

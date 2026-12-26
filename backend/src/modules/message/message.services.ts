@@ -36,15 +36,19 @@ export class MessageServices {
       cId = conversation.id;
     }
 
-    const isSenderValid = await ConversationsRepo.verifyConversationMember(
+    const senderMembership = await ConversationsRepo.verifyConversationMember(
       senderId,
       cId,
     );
 
-    if (!isSenderValid) {
+    if (!senderMembership || senderMembership.left_at) {
       throw new AppError("User is not a part of this conversation", 403);
     }
 
     return MessageRepo.sendMessage(cId, senderId, trimmedContent);
+  }
+
+  static async deleteMessage(messageId: string, userId: string) {
+    return MessageRepo.deleteMessage(messageId, userId);
   }
 }

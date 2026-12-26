@@ -39,7 +39,12 @@ export const validate = (schema: z.ZodType) => {
     }
 
     if (validated.query !== undefined) {
-      req.query = validated.query as Request["query"];
+      Object.defineProperty(req, "query", {
+        configurable: true,
+        enumerable: true,
+        value: validated.query,
+        writable: true,
+      });
     }
 
     next();

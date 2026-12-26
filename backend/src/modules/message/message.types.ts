@@ -9,3 +9,13 @@ export type SendMessageAck = {
   message?: unknown;
   error?: string;
 };
+
+export type DeleteMessagePayload = {
+  messageId: string;
+};
+
+export type DeleteMessageAck = {
+  ok: boolean;
+  message?: unknown;
+  error?: string;
+};
