@@ -5,6 +5,14 @@ export type ChatUser = {
   image?: string | null;
 };
 
+export type MessageReaction = {
+  id: string;
+  message_id: string;
+  user_id: string;
+  reaction: string;
+  created_at: string;
+};
+
 export type ChatMessage = {
   id: string;
   sent_at: string;
@@ -12,6 +20,7 @@ export type ChatMessage = {
   edited_at: string | null;
   sender_id: string;
   user: string | { username: string; image?: string | null };
+  messageReactions?: MessageReaction[];
 };
 
 type LastMessagePreview = {

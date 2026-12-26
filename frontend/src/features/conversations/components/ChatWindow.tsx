@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { SendHorizonal, Sparkles } from "lucide-react";
+import { SendHorizonal, Smile, Sparkles } from "lucide-react";
+import EmojiPicker, { EmojiStyle, Theme, type EmojiClickData } from "emoji-picker-react";
 import { toast } from "sonner";
 import { InlineAlert } from "@/components/feedback/InlineAlert";
 import { Spinner } from "@/components/ui/spinner";
@@ -7,6 +8,7 @@ import { Avatar } from "@/components/ui/avatar";
 import { useConversationHistory } from "@/features/conversations/hooks/useConversationHistory";
 import { useMessages } from "@/features/conversations/hooks/useMessages";
 import { useSendMessage } from "@/features/conversations/hooks/useSendMessage";
+import { useReactToMessage } from "@/features/conversations/hooks/useReactToMessage";
 import { useConversationsStore } from "@/stores/conversationsStore";
 import type { AuthUser } from "@/features/auth/types/auth.types";
 import type { UserSearchResult } from "@/features/user/types";
@@ -41,10 +43,13 @@ export function ChatWindow({
   );
   const { messages } = useMessages(conversationId, initialMessages);
   const { send, isSending } = useSendMessage();
+  const { react, isReacting } = useReactToMessage();
   const conversationExists = useConversationsStore((s) => s.conversationExists);
   const updateLastMessage = useConversationsStore((s) => s.updateLastMessage);
 
   const [input, setInput] = useState("");
+  const [showEmojiPicker, setShowEmojiPicker] = useState(false);
+  const [activeReactionMessageId, setActiveReactionMessageId] = useState<string | null>(null);
   const bottomRef = useRef<HTMLDivElement>(null);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
 
@@ -75,12 +80,16 @@ export function ChatWindow({
       return;
     }
     if (ack.message) {
-      const conversation = conversationExists(conversationId);
-      if (conversation) {
-        updateLastMessage(conversationId, {
-          content: ack.message.content ?? undefined,
-          sent_at: ack.message.sent_at,
-        });
+      if (conversationId) {
+        const conversation = conversationExists(conversationId);
+        if (conversation) {
+          updateLastMessage(conversationId, {
+            content: ack.message.content ?? undefined,
+            sent_at: ack.message.sent_at,
+          });
+        } else {
+          conversationListQuery.refetch();
+        }
       } else {
         conversationListQuery.refetch();
       }
@@ -99,6 +108,17 @@ export function ChatWindow({
     // Auto-grow textarea
     e.target.style.height = "auto";
     e.target.style.height = `${e.target.scrollHeight}px`;
+  };
+
+  const handleEmojiSelect = (emojiData: EmojiClickData) => {
+    setInput((prev) => prev + emojiData.emoji);
+    setShowEmojiPicker(false);
+  };
+
+  const handleReaction = async (messageId: string, emoji: string) => {
+    setActiveReactionMessageId(null);
+    const ack = await react({ messageId, reaction: emoji });
+    if (!ack.ok) toast.error(ack.error ?? "Failed to add reaction.");
   };
 
   return (
@@ -148,7 +168,7 @@ export function ChatWindow({
                 >
                   <div
                     className={cn(
-                      "max-w-[82%] rounded-2xl px-3.5 py-2.5 text-[13px] leading-relaxed shadow-[inset_0_1px_0_rgba(255,255,255,0.35)] sm:max-w-[68%]",
+                      "relative max-w-[82%] rounded-2xl px-3.5 py-2.5 text-[13px] leading-relaxed shadow-[inset_0_1px_0_rgba(255,255,255,0.35)] sm:max-w-[68%]",
                       isMine
                         ? "rounded-br-md bg-primary text-primary-foreground"
                         : "glass-surface rounded-bl-md text-foreground",
@@ -168,6 +188,66 @@ export function ChatWindow({
                       {formatMessageTime(message.sent_at)}
                       {message.edited_at ? " · edited" : ""}
                     </p>
+
+                    {message.messageReactions?.length ? (
+                      <div className="mt-2 flex flex-wrap gap-1">
+                        {Array.from(
+                          message.messageReactions.reduce((groups, reaction) => {
+                            groups.set(reaction.reaction, (groups.get(reaction.reaction) ?? 0) + 1);
+                            return groups;
+                          }, new Map<string, number>()),
+                        ).map(([emoji, count]) => (
+                          <button
+                            key={emoji}
+                            type="button"
+                            onClick={() => handleReaction(message.id, emoji)}
+                            className="rounded-full border border-white/60 bg-white/70 px-2 py-0.5 text-[11px] text-foreground shadow-sm transition-transform hover:-translate-y-0.5"
+                          >
+                            {emoji} <span className="text-[9px] text-muted-foreground">{count}</span>
+                          </button>
+                        ))}
+                      </div>
+                    ) : null}
+
+                    <button
+                      type="button"
+                      disabled={isReacting}
+                      onClick={() =>
+                        setActiveReactionMessageId((current) =>
+                          current === message.id ? null : message.id,
+                        )
+                      }
+                      aria-label="Add reaction"
+                      className={cn(
+                        "absolute -bottom-3 flex size-7 items-center justify-center rounded-full border border-border/60 bg-white text-muted-foreground shadow-sm transition-colors hover:text-primary",
+                        isMine ? "-left-3" : "-right-3",
+                      )}
+                    >
+                      <Smile className="size-3.5" />
+                    </button>
+
+                    {activeReactionMessageId === message.id ? (
+                      <div
+                        className={cn(
+                          "absolute z-30 bottom-8",
+                          isMine ? "right-0" : "left-0",
+                        )}
+                      >
+                        <div className="overflow-hidden rounded-2xl border border-border/70 shadow-lift">
+                          <EmojiPicker
+                            onEmojiClick={(emojiData) =>
+                              handleReaction(message.id, emojiData.emoji)
+                            }
+                            autoFocusSearch={false}
+                            theme={Theme.LIGHT}
+                            emojiStyle={EmojiStyle.NATIVE}
+                            width={300}
+                            height={360}
+                            previewConfig={{ showPreview: false }}
+                          />
+                        </div>
+                      </div>
+                    ) : null}
                   </div>
                 </div>
               );
@@ -187,7 +267,7 @@ export function ChatWindow({
       </div>
 
       {/* Input */}
-      <div className="border-t border-border/55 px-4 py-3 sm:px-5">
+      <div className="relative border-t border-border/55 px-4 py-3 sm:px-5">
         <div className="mx-auto flex max-w-3xl items-end gap-2">
           <textarea
             ref={textareaRef}
@@ -210,7 +290,25 @@ export function ChatWindow({
               <SendHorizonal className="size-4" />
             )}
           </button>
+          <button
+            onClick={() => setShowEmojiPicker((prev) => !prev)}
+            className="flex size-9 shrink-0 items-center justify-center rounded-full p-2 text-muted-foreground transition-opacity hover:opacity-80"
+            aria-label="Pick an emoji"
+          >
+            <Smile className="size-4" />
+          </button>
         </div>
+        {showEmojiPicker ? (
+          <div className="absolute bottom-full right-4 z-40 mb-2 max-w-[min(320px,calc(100vw-2rem))] overflow-hidden rounded-2xl border border-border/70 shadow-lift sm:right-5">
+            <EmojiPicker
+              onEmojiClick={handleEmojiSelect}
+              emojiStyle={EmojiStyle.NATIVE}
+              theme={Theme.AUTO}
+              height={320}
+              width={320}
+            />
+          </div>
+        ) : null}
       </div>
     </section>
   );

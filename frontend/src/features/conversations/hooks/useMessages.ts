@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { socket } from "@/lib/socket";
-import type { ChatMessage } from "@/features/conversations/types";
+import type { ChatMessage, MessageReaction } from "@/features/conversations/types";
 import { useConversationsStore } from "@/stores/conversationsStore";
 
 export function useMessages(
@@ -23,10 +23,12 @@ export function useMessages(
 
     const handleNew = (message: ChatMessage) => {
       setMessages((prev) => [...prev, message]);
-      updateLastMessage(conversationId, {
-        content: message.content ?? undefined,
-        sent_at: message.sent_at,
-      });
+      if (conversationId) {
+        updateLastMessage(conversationId, {
+          content: message.content ?? undefined,
+          sent_at: message.sent_at,
+        });
+      }
     };
 
     socket.on("message:new", handleNew);
@@ -34,6 +36,40 @@ export function useMessages(
       socket.off("message:new", handleNew);
     };
   }, [conversationId, updateLastMessage]);
+
+  // Listen for reaction updates
+  useEffect(() => {
+    const handleReaction = (reaction: MessageReaction) => {
+      setMessages((prev) =>
+        prev.map((message) => {
+          if (message.id !== reaction.message_id) return message;
+
+          const reactions = message.messageReactions ?? [];
+          const existingIndex = reactions.findIndex(
+            (item) => item.user_id === reaction.user_id,
+          );
+          const nextReactions = [...reactions];
+
+          if (existingIndex >= 0) {
+            if (reaction.reaction) {
+              nextReactions[existingIndex] = reaction;
+            } else {
+              nextReactions.splice(existingIndex, 1);
+            }
+          } else if (reaction.reaction) {
+            nextReactions.push(reaction);
+          }
+
+          return { ...message, messageReactions: nextReactions };
+        }),
+      );
+    };
+
+    socket.on("reaction:new", handleReaction);
+    return () => {
+      socket.off("reaction:new", handleReaction);
+    };
+  }, []);
 
   return { messages };
 }

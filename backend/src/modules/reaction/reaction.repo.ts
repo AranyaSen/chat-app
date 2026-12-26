@@ -16,6 +16,7 @@ export class ReactionRepo {
             conversation_members: {
               some: {
                 user_id: userId,
+                left_at: null,
               },
             },
           },
@@ -25,6 +26,7 @@ export class ReactionRepo {
           conversations: {
             select: {
               conversation_members: {
+                where: { left_at: null },
                 select: {
                   user_id: true,
                 },
@@ -36,7 +38,7 @@ export class ReactionRepo {
       if (!message) {
         throw new AppError("MESSAGE_NOT_FOUND", 404);
       }
-      const reactionRecord = tx.message_Reactions.upsert({
+      const reactionRecord = await tx.message_Reactions.upsert({
         where: {
           message_id_user_id: {
             message_id: messageId,
@@ -55,7 +57,7 @@ export class ReactionRepo {
 
       return {
         reaction: reactionRecord,
-        userIds: message.conversations.conversation_members.map(
+        userIds: message.conversations?.conversation_members.map(
           (member) => member.user_id,
         ),
       };
