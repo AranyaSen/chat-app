@@ -1,9 +1,6 @@
-import { MessagesSquare } from "lucide-react";
+import { MessagesSquare, UsersRound } from "lucide-react";
 import { Avatar } from "@/components/ui/avatar";
-import type {
-  ChatUser,
-  ConversationListItem,
-} from "@/features/conversations/types";
+import type { ConversationListItem } from "@/features/conversations/types";
 import { getPeerHandle, getPeerName } from "@/features/conversations/utils";
 import { cn } from "@/lib/cn";
 import { formatMessageTime } from "@/lib/format";
@@ -24,15 +21,25 @@ export function ConversationList({
   onSelectChatUser,
   isError,
 }: ConversationListProps) {
-  const handleConversationClick = ({
-    conversationId,
-    user,
-  }: {
-    conversationId: string;
-    user: ChatUser | null;
-  }) => {
-    if (!user) return;
-    onSelectChatUser({ ...user, conversationId });
+  const handleConversationClick = (conversation: ConversationListItem) => {
+    const { conversationId, type, user, group, members } = conversation;
+    if (!conversationId) return;
+
+    if (type === "GROUP" && group) {
+      onSelectChatUser({
+        id: conversationId,
+        username: group.name,
+        name: group.name,
+        image: group.avatar,
+        conversationId,
+        type,
+        group: { ...group, members },
+        members,
+      });
+      return;
+    }
+
+    if (user) onSelectChatUser({ ...user, conversationId, type: "DIRECT" });
   };
 
   if (isLoading) {
@@ -65,7 +72,7 @@ export function ConversationList({
   if (conversations.length === 0) {
     return (
       <div className="flex flex-col items-center px-4 py-8 text-center">
-        <span className="flex size-11 items-center justify-center rounded-2xl border border-white/80 bg-white/55 text-secondary-foreground shadow-soft">
+        <span className="flex size-11 items-center justify-center rounded-2xl border border-blue-100 bg-blue-50 text-primary">
           <MessagesSquare className="size-5" aria-hidden="true" />
         </span>
         <p className="mt-3 text-[12.5px] font-bold text-foreground">
@@ -80,32 +87,43 @@ export function ConversationList({
 
   return (
     <div className="space-y-1">
-      {conversations.map(({ conversationId, user, lastMessage }) => {
+      {conversations.map((conversation) => {
+        const { conversationId, type, user, group, members, lastMessage } =
+          conversation;
         if (!conversationId) return null;
 
-        const title = getPeerName(user);
-        const handle = getPeerHandle(user);
+        const title =
+          type === "GROUP" ? group?.name ?? "Group chat" : getPeerName(user);
+        const handle = type === "GROUP" ? null : getPeerHandle(user);
         const timestamp = lastMessage?.sent_at;
         const isSelected = conversationId === selectedConversationId;
+        const image = type === "GROUP" ? group?.avatar : user?.image;
+        const preview =
+          lastMessage?.content ??
+          (type === "GROUP"
+            ? `${members.length} members`
+            : "Start a conversation");
 
         return (
           <button
             key={conversationId}
             type="button"
-            onClick={() => handleConversationClick({ conversationId, user })}
+            onClick={() => handleConversationClick(conversation)}
             className={cn(
-              "group flex w-full items-center gap-3 rounded-2xl px-3 py-2.5 text-left transition-all duration-200",
+              "group flex w-full items-center gap-3 rounded-2xl px-3 py-3 text-left transition-all duration-200",
               isSelected
-                ? "bg-white/72 shadow-[inset_0_1px_0_rgba(255,255,255,0.8),0_10px_24px_-20px_rgba(43,34,81,0.5)]"
-                : "hover:bg-white/45",
+                ? "bg-blue-50 shadow-[inset_3px_0_0_#2563eb]"
+                : "hover:bg-slate-100",
             )}
           >
-            <Avatar
-              name={title}
-              src={user?.image}
-              size="sm"
-              className="ring-white/80"
-            />
+            <span className="relative">
+              <Avatar name={title} src={image} size="md" />
+              {type === "GROUP" ? (
+                <span className="absolute -bottom-1 -right-1 flex size-5 items-center justify-center rounded-full border-2 border-white bg-blue-100 text-blue-700">
+                  <UsersRound className="size-2.5" />
+                </span>
+              ) : null}
+            </span>
             <span className="min-w-0 flex-1">
               <span className="flex items-baseline justify-between gap-2">
                 <span className="truncate text-[12.5px] font-bold text-foreground">
@@ -119,7 +137,7 @@ export function ConversationList({
               </span>
               <span className="mt-0.5 flex items-baseline justify-between gap-2">
                 <span className="truncate text-[11px] text-muted-foreground">
-                  {lastMessage?.content}
+                  {preview}
                 </span>
                 {handle ? (
                   <span className="shrink-0 text-[10px] font-medium text-secondary-foreground/75">

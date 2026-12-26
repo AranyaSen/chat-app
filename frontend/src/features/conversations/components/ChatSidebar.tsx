@@ -1,10 +1,11 @@
 import { useMemo, useState } from "react";
-import { LogOut, Search, X } from "lucide-react";
+import { LogOut, Plus, Search, X } from "lucide-react";
 import { Avatar } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Spinner } from "@/components/ui/spinner";
 import { ConversationList } from "@/features/conversations/components/ConversationList";
+import { GroupManagerDialog } from "@/features/conversations/components/GroupManagerDialog";
 import { useConversations } from "@/features/conversations/hooks/useConversations";
 import { useConversationsStore } from "@/stores/conversationsStore";
 import { useLogout } from "@/features/auth/hooks/useLogout";
@@ -13,6 +14,7 @@ import { useUserSearch } from "@/features/user/hooks/useUserSearch";
 import type { UserSearchResult } from "@/features/user/types";
 import { useDebounce } from "@/hooks/useDebounce";
 import { cn } from "@/lib/cn";
+import { getErrorMessage } from "@/lib/utils/getErrorMessage";
 
 type ChatSidebarProps = {
   user: AuthUser;
@@ -28,10 +30,14 @@ export function ChatSidebar({
   className,
 }: ChatSidebarProps) {
   const [searchInput, setSearchInput] = useState("");
+  const [isCreatingGroup, setIsCreatingGroup] = useState(false);
   const searchTerm = useDebounce(searchInput.trim(), 400);
 
-  const { isPending: isLoadingConversations, isError: isConversationsError } =
-    useConversations();
+  const conversationQuery = useConversations();
+  const {
+    isPending: isLoadingConversations,
+    isError: isConversationsError,
+  } = conversationQuery;
 
   const rawConversations = useConversationsStore((s) => s.conversations);
   const showLoadingState =
@@ -64,14 +70,26 @@ export function ChatSidebar({
   };
 
   return (
-    <aside className={cn("flex min-h-0 flex-col bg-white/12", className)}>
-      <div className="border-b border-border/55 px-5 pb-4 pt-5">
-        <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-muted-foreground/65">
-          Your messages
-        </p>
-        <h1 className="mt-1 text-[24px] font-extrabold tracking-[-0.045em] text-foreground">
-          Chats
-        </h1>
+    <aside className={cn("flex min-h-0 flex-col bg-white", className)}>
+      <div className="border-b border-border px-5 pb-4 pt-5">
+        <div className="flex items-center justify-between gap-2">
+          <div>
+            <p className="text-[10px] font-bold uppercase tracking-[0.14em] text-muted-foreground">
+              Your messages
+            </p>
+            <h1 className="mt-1 text-[24px] font-extrabold tracking-[-0.045em] text-foreground">
+              Chats
+            </h1>
+          </div>
+          <button
+            type="button"
+            onClick={() => setIsCreatingGroup(true)}
+            className="inline-flex h-9 items-center gap-1.5 rounded-xl bg-primary px-3 text-xs font-semibold text-primary-foreground shadow-sm transition hover:bg-blue-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+          >
+            <Plus className="size-4" />
+            <span>New group</span>
+          </button>
+        </div>
 
         <div className="relative mt-4">
           <span
@@ -90,7 +108,7 @@ export function ChatSidebar({
             aria-label="Search users by username"
             autoComplete="off"
             spellCheck={false}
-            className="h-10 rounded-xl bg-white/55 pl-9 pr-10 text-[12.5px]"
+            className="h-10 rounded-xl bg-slate-50 pl-9 pr-10 text-[12.5px]"
           />
           {searchInput ? (
             <button
@@ -122,7 +140,7 @@ export function ChatSidebar({
               </div>
             ) : isSearchError ? (
               <p className="rounded-2xl px-4 py-6 text-center text-[11.5px] leading-relaxed text-muted-foreground">
-                {searchError?.message}
+                {getErrorMessage(searchError)}
               </p>
             ) : results.length > 0 ? (
               <ul className="space-y-1">
@@ -135,13 +153,13 @@ export function ChatSidebar({
                       <button
                         type="button"
                         onClick={() => onSelectChatUser(result)}
-                        className="flex w-full items-center gap-3 rounded-2xl px-3 py-2.5 text-left transition-colors duration-200 hover:bg-white/45"
+                        className="flex w-full items-center gap-3 rounded-2xl px-3 py-2.5 text-left transition-colors duration-200 hover:bg-slate-100"
                       >
                         <Avatar
                           name={name}
                           src={result.image}
                           size="sm"
-                          className="ring-white/80"
+                          className="ring-white"
                         />
                         <span className="min-w-0">
                           <span className="block truncate text-[12.5px] font-bold text-foreground">
@@ -160,7 +178,7 @@ export function ChatSidebar({
               </ul>
             ) : (
               <div className="flex flex-col items-center px-4 py-8 text-center">
-                <span className="flex size-11 items-center justify-center rounded-2xl border border-white/80 bg-white/55 text-secondary-foreground shadow-soft">
+                <span className="flex size-11 items-center justify-center rounded-2xl border border-blue-100 bg-blue-50 text-primary">
                   <Search className="size-5" aria-hidden="true" />
                 </span>
                 <p className="mt-3 text-[12.5px] font-bold text-foreground">
@@ -184,7 +202,31 @@ export function ChatSidebar({
         )}
       </div>
 
-      <div className="border-t border-border/55 p-3.5">
+      {isCreatingGroup ? (
+        <GroupManagerDialog
+          mode="create"
+          currentUserId={user.id}
+          onClose={() => setIsCreatingGroup(false)}
+          onCreated={(details) => {
+            const group = details.group;
+            if (!group) return;
+            const members = details.conversation_members;
+            onSelectChatUser({
+              id: details.id,
+              username: group.name,
+              name: group.name,
+              image: group.avatar,
+              conversationId: details.id,
+              type: "GROUP",
+              group: { ...group, members },
+              members,
+            });
+            void conversationQuery.refetch();
+          }}
+        />
+      ) : null}
+
+      <div className="border-t border-border p-3.5">
         <div className="glass-surface flex items-center gap-2.5 rounded-2xl p-2.5">
           <Avatar name={user.name} src={user.image} size="sm" />
           <div className="min-w-0 flex-1">

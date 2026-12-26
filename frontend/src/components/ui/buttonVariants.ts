@@ -7,14 +7,14 @@ export const buttonVariants = cva(
     variants: {
       variant: {
         default:
-          "bg-primary text-primary-foreground shadow-[0_10px_24px_-14px_rgba(33,31,43,0.8)] hover:bg-primary/90",
+          "bg-primary text-primary-foreground shadow-[0_10px_24px_-14px_rgba(37,99,235,0.65)] hover:bg-primary/90",
         secondary:
           "bg-secondary text-secondary-foreground shadow-[inset_0_1px_0_rgba(255,255,255,0.6)] hover:bg-secondary/80",
         outline:
-          "border border-border/80 bg-white/55 text-foreground shadow-[inset_0_1px_0_rgba(255,255,255,0.7)] backdrop-blur-sm hover:border-border hover:bg-white/80",
+          "border border-border bg-white text-foreground shadow-sm hover:border-slate-300 hover:bg-slate-50",
         accent: "bg-accent text-accent-foreground hover:bg-accent/75",
         ghost:
-          "text-muted-foreground hover:bg-white/65 hover:text-foreground",
+          "text-muted-foreground hover:bg-slate-100 hover:text-foreground",
         destructive:
           "bg-destructive text-destructive-foreground hover:bg-destructive/90",
       },

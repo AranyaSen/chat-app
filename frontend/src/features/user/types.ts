@@ -1,3 +1,8 @@
+import type {
+  ConversationGroup,
+  GroupMember,
+} from "@/features/conversations/types";
+
 export type UserDetails = {
   id: string;
   username: string;
@@ -15,4 +20,7 @@ export type UserSearchResult = {
   name: string;
   image?: string | null;
   conversationId: string | null;
+  type?: "DIRECT" | "GROUP";
+  group?: ConversationGroup | null;
+  members?: GroupMember[];
 };

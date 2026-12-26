@@ -5,6 +5,22 @@ export type ChatUser = {
   image?: string | null;
 };
 
+export type GroupMember = {
+  user_id: string;
+  role: "OWNER" | "MEMBER";
+  joined_at?: string;
+  user: ChatUser;
+};
+
+export type ConversationGroup = {
+  name: string;
+  description?: string | null;
+  avatar?: string | null;
+  created_by: string;
+  max_members: number;
+  members?: GroupMember[];
+};
+
 export type MessageReaction = {
   id: string;
   message_id: string;
@@ -15,11 +31,13 @@ export type MessageReaction = {
 
 export type ChatMessage = {
   id: string;
+  conversation_id: string;
   sent_at: string;
   content: string | null;
   edited_at: string | null;
+  deleted_at: string | null;
   sender_id: string;
-  user: string | { username: string; image?: string | null };
+  user: ChatUser;
   messageReactions?: MessageReaction[];
 };
 
@@ -31,6 +49,22 @@ type LastMessagePreview = {
 };
 export type ConversationListItem = {
   conversationId: string | null;
+  type: "DIRECT" | "GROUP";
   user: ChatUser | null;
-  lastMessage?: LastMessagePreview;
+  group: ConversationGroup | null;
+  members: GroupMember[];
+  lastMessage?: LastMessagePreview | null;
+};
+
+export type ConversationHistoryPage = {
+  messages: ChatMessage[];
+  nextCursor: string | null;
+  hasMore: boolean;
+};
+
+export type ConversationDetails = {
+  id: string;
+  type: "DIRECT" | "GROUP";
+  group: Omit<ConversationGroup, "members"> | null;
+  conversation_members: GroupMember[];
 };
