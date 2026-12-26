@@ -1,8 +1,8 @@
 import axios from "axios";
-import { PROXY_URL_PATH } from "@/config/env";
+import { API_BASE_URL } from "@/config/env";
 
 export const api = axios.create({
-  baseURL: PROXY_URL_PATH,
+  baseURL: API_BASE_URL,
   withCredentials: true,
   headers: {
     "Content-Type": "application/json",
