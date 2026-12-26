@@ -5,7 +5,7 @@ export const logger = pino({
   level: env.LOG_LEVEL,
 
   transport:
-    env.NODE_ENV !== "production"
+    env.NODE_ENV === "development" && process.env.VERCEL !== "1"
       ? {
           target: "pino-pretty",
           options: {
