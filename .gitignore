@@ -38,3 +38,5 @@ next-env.d.ts
 # server
 backend/dist
 backend/node_modules
+
+.github
