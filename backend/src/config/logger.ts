@@ -7,16 +7,16 @@ const usePrettyTransport =
 export const logger = pino({
   level: env.LOG_LEVEL,
 
-  transport: usePrettyTransport
-    ? {
-        target: "pino-pretty",
-        options: {
-          colorize: true,
-          translateTime: "SYS:standard",
-          ignore: "pid,hostname",
-        },
-      }
-    : undefined,
+  // transport: usePrettyTransport
+  //   ? {
+  //       target: "pino-pretty",
+  //       options: {
+  //         colorize: true,
+  //         translateTime: "SYS:standard",
+  //         ignore: "pid,hostname",
+  //       },
+  //     }
+  //   : undefined,
 
   redact: {
     paths: [
